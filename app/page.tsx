@@ -24,16 +24,6 @@ export default function Home() {
             Login
           </Link>
         </div>
-
-        <div className="mt-12 text-left text-gray-600 max-w-md">
-          <h2 className="text-xl font-semibold mb-4 text-gray-900">Architecture:</h2>
-          <ul className="list-disc list-inside space-y-2">
-            <li>Frontend: Next.js on port 3000</li>
-            <li>Backend: Express API on port 4000</li>
-            <li>Database: PostgreSQL on port 5432</li>
-            <li>Networks: FE↔BE, BE↔DB</li>
-          </ul>
-        </div>
       </div>
     </main>
   );

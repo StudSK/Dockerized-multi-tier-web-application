@@ -40,7 +40,7 @@ export default function Dashboard() {
   async function loadTasks(token: string) {
     try {
       setIsLoading(true);
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:4000' : '/api');
 
       // Decode token to get user info (basic decode)
       const payload = JSON.parse(atob(token.split('.')[1]));
@@ -83,7 +83,7 @@ export default function Dashboard() {
         return;
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:4000' : '/api');
       const response = await fetch(`${apiUrl}/tasks`, {
         method: 'POST',
         headers: {
@@ -115,7 +115,7 @@ export default function Dashboard() {
         return;
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:4000' : '/api');
       const response = await fetch(`${apiUrl}/tasks/${id}`, {
         method: 'DELETE',
         headers: {
@@ -142,7 +142,7 @@ export default function Dashboard() {
         return;
       }
 
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:4000' : '/api');
       const response = await fetch(`${apiUrl}/tasks/${id}`, {
         method: 'PUT',
         headers: {

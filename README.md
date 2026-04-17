@@ -1,8 +1,19 @@
 # Docker Registration & Task App
 
-A multi-tier web application with user authentication and task management,
-built as a Docker containerization exercise. Everything runs in isolated
-Docker containers that communicate over defined internal networks.
+A Dockerized multi-tier web application for secure user registration, login, and personal task management.
+
+This project demonstrates end-to-end application development using separate frontend, backend, and database services, with Docker Compose orchestration and secure service isolation.
+
+### Project summary for HR
+- Developed a customer-facing interface with registration, login, and task dashboard.
+- Implemented secure authentication with password hashing and JWT tokens.
+- Designed a multi-service architecture using Docker for frontend, backend, and PostgreSQL database.
+- Ensured production-like isolation: frontend only talks to backend, backend only talks to database.
+
+### Key skills demonstrated
+- Frontend: React, Next.js, Tailwind CSS
+- Backend: Express.js, TypeScript, JWT authentication
+- Infrastructure: Docker, Docker Compose, container networking, PostgreSQL
 
 Live at: [**http://localhost:3000**](http://localhost:3000)
 
@@ -29,7 +40,7 @@ by the backend container.
 
 ```
 Frontend  --[frontend-backend-network]-->  Backend  --[backend-db-network]-->  Database
-port 3000                                 port 4000                            port 5432
+port 3000                                 internal port 4000                   internal port 5432
 ```
 
 ---
@@ -56,7 +67,7 @@ The app uses two isolated Docker networks:
 
 **frontend-backend-network**
 Connects the frontend and backend containers.
-The frontend reaches the backend at `http://backend:4000`.
+The frontend uses a Next.js proxy at `/api` to reach the backend at `http://backend:4000`.
 
 **backend-db-network**
 Connects the backend and database containers.
@@ -90,7 +101,7 @@ docker volume inspect postgres_data
 ### Requirements
 
 - Docker Desktop (Windows / Mac) or Docker Engine (Linux)
-- Ports 3000, 4000, and 5432 must be free
+- Port 3000 must be free for the frontend
 
 ### Windows
 
