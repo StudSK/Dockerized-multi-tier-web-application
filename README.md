@@ -1,237 +1,110 @@
-# Docker Registration & Task App
+# Dockerized Registration & Task App
 
-A Dockerized multi-tier web application for secure user registration, login, and personal task management.
+A multi‑tier web application with a Next.js frontend, an Express + TypeScript backend, and PostgreSQL, orchestrated by Docker Compose. Demonstrates containerized service isolation, stateless authentication with JWTs, and persistent Postgres storage.
 
-This project demonstrates end-to-end application development using separate frontend, backend, and database services, with Docker Compose orchestration and secure service isolation.
+## Highlights
+- Multi‑container layout (frontend, backend, database) with isolated Docker networks and a persistent DB volume.
+- Email/password authentication using `bcryptjs` and JWTs (24h expiry) for stateless API sessions.
+- REST API for registration, login, and task CRUD; backend enforces authentication on `/tasks`.
+- Named DB volume for persistent data and Compose healthchecks for more predictable local runs.
 
-### Project summary for HR
-- Developed a customer-facing interface with registration, login, and task dashboard.
-- Implemented secure authentication with password hashing and JWT tokens.
-- Designed a multi-service architecture using Docker for frontend, backend, and PostgreSQL database.
-- Ensured production-like isolation: frontend only talks to backend, backend only talks to database.
+## Architecture overview
+- Services: `frontend` (Next.js) ⇄ `backend` (Express API) ⇄ `postgres` (PostgreSQL).
+- Networks: `frontend-backend-network` (frontend ↔ backend) and `backend-db-network` (backend ↔ database). The frontend has no direct network path to the database.
+- Data: named volume `postgres_data` mounted at `/var/lib/postgresql/data` persists Postgres state across container restarts.
+- Backend responsibilities: business logic, password hashing, JWT issuance/verification, DB access, and simple schema initialization.
 
-### Key skills demonstrated
-- Frontend: React, Next.js, Tailwind CSS
-- Backend: Express.js, TypeScript, JWT authentication
-- Infrastructure: Docker, Docker Compose, container networking, PostgreSQL
+## Architecture diagram
 
-Live at: [**http://localhost:3000**](http://localhost:3000)
+```mermaid
+flowchart LR
+	subgraph DC [Docker Compose]
+		direction TB
+		FE[FE / app<br/>Next.js]
+		BE[BE / backend<br/>Express + TypeScript]
+		DB[(PostgreSQL)]
+	end
 
----
+	VOL[(postgres_data)]
 
-## Architecture
+	FE -->|HTTP / API| BE
+	BE -->|SQL| DB
+	DB -->|persists to| VOL
 
-The application is split into three separate services, each running in
-its own Docker container:
-
-**Frontend (Next.js)**
-Serves the user interface. Handles registration, login, and the task
-dashboard. Communicates with the backend over an internal Docker network —
-never directly with the database.
-
-**Backend (Express.js)**
-REST API server. Handles all business logic: authentication, JWT token
-management, and task CRUD operations. The only service that talks to
-the database.
-
-**Database (PostgreSQL)**
-Stores users and tasks. Not reachable from the frontend — only accessible
-by the backend container.
-
-```
-Frontend  --[frontend-backend-network]-->  Backend  --[backend-db-network]-->  Database
-port 3000                                 internal port 4000                   internal port 5432
+	DC --> FE
+	DC --> BE
+	DC --> DB
 ```
 
----
+## Tech stack
+- Frontend: Next.js, React
+- Backend: Node.js, TypeScript, Express, `bcryptjs`, `jsonwebtoken`
+- Database: PostgreSQL (official image)
+- Infrastructure: Docker, Docker Compose
 
-## Technologies
+## Project structure
+- `app/` — Next.js frontend application
+- `backend/` — Express + TypeScript API, DB initialization, routes, and middleware
+- `docker-compose.yml` — service definitions, networks, volumes, and environment defaults
+- `Dockerfile` (root and `backend/`) — container build instructions
+- launch scripts: `start-app.sh` / `start-app.bat`, `end-app.sh` / `end-app.bat`
 
-| Component  | Technology       | Version     |
-|------------|------------------|-------------|
-| Frontend   | Next.js          | 16.2.1      |
-| UI Library | React            | 19.2.4      |
-| Styling    | Tailwind CSS     | 4.0         |
-| Backend    | Express.js       | 4.18.2      |
-| Runtime    | Node.js          | 20 Alpine   |
-| Database   | PostgreSQL       | 17 Alpine   |
-| Auth       | JSON Web Tokens  | 9.1.2       |
-| Passwords  | bcryptjs         | 2.4.3       |
-| HTTP Client| axios            | latest      |
+## How to run (minimal)
+Requirements: Docker Engine or Docker Desktop.
 
----
-
-## Networks
-
-The app uses two isolated Docker networks:
-
-**frontend-backend-network**
-Connects the frontend and backend containers.
-The frontend uses a Next.js proxy at `/api` to reach the backend at `http://backend:4000`.
-
-**backend-db-network**
-Connects the backend and database containers.
-The backend reaches the database at `postgres:5432`.
-
-The database has no connection to the frontend network.
-This means the frontend cannot access the database directly — all data
-goes through the backend API.
-
----
-
-## Volume
-
-**postgres_data** — a named Docker volume that stores the PostgreSQL data files.
-
-- Data survives a normal `docker-compose down`
-- Data is deleted only if you run `docker-compose down -v`
+- Build and start:
 
 ```bash
-# List volumes
-docker volume ls
-
-# Inspect the volume
-docker volume inspect postgres_data
+docker compose up --build
 ```
 
----
-
-## How to Run
-
-### Requirements
-
-- Docker Desktop (Windows / Mac) or Docker Engine (Linux)
-- Port 3000 must be free for the frontend
-
-### Windows
+- Stop (preserve DB data):
 
 ```bash
-cd c:\Docker_project1\doker-registration
-./start-app.bat
+docker compose down
 ```
 
-### Linux / Mac
+- Stop and remove DB data:
 
 ```bash
-cd /path/to/doker-registration
-chmod +x start-app.sh end-app.sh
-./start-app.sh
+docker compose down -v
 ```
 
-Wait about 30-60 seconds for everything to start (Next.js needs to compile
-on first run). Then open your browser at:
+Compose includes healthchecks and `depends_on` to ensure the backend waits for a healthy database before accepting requests.
 
-[**http://localhost:3000**](http://localhost:3000)
+## Usage
+- Register and log in via the frontend; the frontend stores a JWT and calls authenticated `/tasks` endpoints on the backend.
+- The backend authenticates requests using middleware that validates the `Authorization: Bearer <token>` header.
 
-### Stop the Application
+## Environment variables (defaults provided in `docker-compose.yml`)
+- `DB_USER`, `DB_PASSWORD`, `DB_NAME` — Postgres credentials and database name.
+- `DB_HOST`, `DB_PORT` — backend DB host and port (defaults: `postgres`, `5432`).
+- `JWT_SECRET` — secret used to sign JWTs; replace for any non‑local deployment.
+- `CORS_ORIGIN` — allowed origin for backend CORS (default `http://localhost:3000`).
+- `PORT` — backend listen port (default `4000`).
+- `NEXT_PUBLIC_API_URL` — frontend API base path (set in frontend env or Compose).
 
-```bash
-# Windows
-end-app.bat
+## Engineering decisions
+- Network isolation: two bridge networks limit lateral reachability; the backend alone accesses the DB. This is a development pattern, not a full production network policy.
+- Stateless sessions: JWTs keep the API stateless and simple; token revocation and refresh flows are not implemented here.
+- Password hashing: `bcryptjs` with fixed salt rounds is used for hashing; salt rounds should be configurable in production.
+- Persistence: a named Docker volume (`postgres_data`) preserves Postgres data across container recreation.
+- Schema initialization: the backend runs a lightweight initialization to create `users` and `tasks`; use a migration tool for production schema management.
+- Operational conveniences: Compose healthchecks and restart policies improve local reliability but do not replace production orchestration, monitoring, or secrets management.
 
-# Linux / Mac
-./end-app.sh
+## What I built / Ownership
+- Implemented the Express + TypeScript backend: registration, login, JWT handling, authentication middleware, and task CRUD endpoints.
+- Implemented password hashing/verification with `bcryptjs`.
+- Implemented JWT generation/verification (`jsonwebtoken`) and middleware to protect API routes.
+- Configured `docker-compose.yml` with service builds, networks, a persistent Postgres volume, and healthchecks.
+- Implemented simple DB initialization to create `users` and `tasks` tables.
 
-# Or manually (keeps database data)
-docker-compose down
+## Limitations and suggested improvements
+- Secrets management: Compose defaults include credentials and `JWT_SECRET`; integrate a secrets manager or environment injection for non‑local deployments.
+- Token lifecycle: add refresh tokens or server-side revocation to support token invalidation and longer sessions.
+- Schema management: replace ad‑hoc initialization with a migration tool for controlled schema evolution.
+- Security hardening: add TLS termination, stricter CORS and input validation, rate limiting, and logging/monitoring for production readiness.
+- Orchestration: for scaling, CI/CD, and secrets handling, consider moving from Compose to a managed platform or Kubernetes.
 
-# Stop and delete all data
-docker-compose down -v
-```
 
----
 
-## Manual Docker Commands
-
-```bash
-# Build and start all containers
-docker-compose up -d --build
-
-# Follow logs from all services
-docker-compose logs -f
-
-# Check running containers
-docker ps
-
-# View logs for a specific service
-docker logs docker-app-frontend
-docker logs docker-app-backend
-docker logs docker-app-postgres
-```
-
----
-
-## Using the Application
-
-### 1. Register
-
-1. Open [**http://localhost:3000**](http://localhost:3000)
-2. Click **Register**
-3. Enter your email and a password (minimum 6 characters)
-4. Click **Register** — you will be redirected to the dashboard
-
-### 2. Login
-
-1. From the home page, click **Login**
-2. Enter your email and password
-3. Click **Login** — you will be redirected to the dashboard
-
-### 3. Manage Tasks
-
-From the dashboard you can:
-
-- **Add a task** — fill in the title (required) and description (optional), click **Add Task**
-- **Complete a task** — check the checkbox next to the task title
-- **Delete a task** — click the **Delete** button
-- **Logout** — click **Logout** to return to the home page
-
----
-
-## Environment Variables
-
-### Frontend (`.env.local`)
-```
-NEXT_PUBLIC_API_URL=http://localhost:4000
-```
-
-### Backend (`.env`)
-```
-NODE_ENV=production
-PORT=4000
-DB_HOST=postgres
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=postgres_password
-DB_NAME=registration_db
-JWT_SECRET=your_super_secret_jwt_key_change_in_production
-CORS_ORIGIN=http://localhost:3000
-```
-
----
-
-## Troubleshooting
-
-**Page does not load at http://localhost:3000**
-Next.js is still compiling. Wait 30-60 seconds and refresh.
-Check with: `docker logs docker-app-frontend`
-
-**Backend cannot connect to the database**
-PostgreSQL takes 10-20 seconds to initialize on first start.
-Check with: `docker logs docker-app-postgres`
-
-**Port already in use**
-```bash
-# Windows
-netstat -ano | findstr :3000
-taskkill /PID <PID> /F
-
-# Linux / Mac
-lsof -ti:3000 | xargs kill -9
-```
-
-**Docker daemon error**
-Make sure Docker Desktop is running before executing any commands.
-
----
-
-*March 2026 — Docker course project*
